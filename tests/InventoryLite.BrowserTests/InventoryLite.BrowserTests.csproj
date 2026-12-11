@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../InventoryLite.TestSupport/InventoryLite.TestSupport.csproj" />
+    <ProjectReference Include="../../src/InventoryLite.Api/InventoryLite.Api.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

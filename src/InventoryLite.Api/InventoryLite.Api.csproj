@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" PrivateAssets="all" />
+    <ProjectReference Include="../InventoryLite.Application/InventoryLite.Application.csproj" />
+    <ProjectReference Include="../InventoryLite.Infrastructure/InventoryLite.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

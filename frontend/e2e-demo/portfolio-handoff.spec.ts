@@ -1,0 +1,57 @@
+import { expect, test } from '@playwright/test';
+
+test('fresh seeded portfolio: create, receive, issue, history, dashboard, filtering and sorting', async ({ page, request }) => {
+  const seeded = await (await request.get('/api/inventory')).json();
+  expect(seeded.summary).toEqual({ totalProducts: 9, lowStockProducts: 3, outOfStockProducts: 3, distinctCategories: 4 });
+  expect(seeded.products.map((product: { quantity: number }) => product.quantity)).toEqual([14, 2, 0, 10, 5, 0, 100, 1, 0]);
+  await page.goto('/');
+  await expect(page.locator('.ag-row')).toHaveCount(9);
+  await page.getByRole('button', { name: 'Add Product', exact: true }).click();
+  await page.getByLabel(/^Name/).fill('Portfolio Widget');
+  await page.getByLabel(/^SKU/).fill('PORTFOLIO-WIDGET');
+  await page.getByLabel(/^Category/).fill('Office');
+  await page.getByLabel(/^Unit price/).fill('3.50');
+  await page.getByLabel(/^Low-stock threshold/).fill('5');
+  await page.getByRole('button', { name: 'Save product' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Product saved.' })).toBeVisible();
+  await page.getByRole('button', { name: 'View Portfolio Widget', exact: true }).click();
+  const details = page.getByRole('region', { name: 'Product details' });
+  for (const [type, quantity, note] of [['In', '20', 'Portfolio receipt'], ['Out', '6', 'Portfolio issue']]) {
+    await details.getByRole('button', { name: `Stock ${type}`, exact: true }).click();
+    await details.getByLabel('Quantity', { exact: true }).fill(quantity);
+    await details.getByLabel('Note (optional)').fill(note);
+    await details.getByRole('button', { name: `Post Stock ${type}` }).click();
+    await expect(details.getByText(note, { exact: true })).toBeVisible();
+  }
+  await expect(details.getByText('In Stock', { exact: true })).toBeVisible();
+  await expect(details.locator('dt').filter({ hasText: 'Stock quantity' }).locator('..').locator('dd')).toHaveText('14');
+  const after = await (await request.get('/api/inventory')).json();
+  expect(after.summary).toEqual({ totalProducts: 10, lowStockProducts: 3, outOfStockProducts: 3, distinctCategories: 4 });
+  const widget = after.products.find((product: { sku: string }) => product.sku === 'PORTFOLIO-WIDGET');
+  const history = await (await request.get(`/api/products/${widget.id}/movements`)).json();
+  expect(history.map((movement: { type: string; quantity: number }) => [movement.type, movement.quantity])).toEqual([['StockOut', 6], ['StockIn', 20]]);
+  await expect(page.getByRole('heading', { name: 'Total products', exact: true }).locator('..').locator('.metric')).toHaveText('10');
+  const cards = await page.getByRole('region', { name: 'Inventory summary' }).innerText();
+  await page.getByLabel('Search by name or SKU').fill('portfolio-widget');
+  await expect(page.locator('.ag-row')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Filter Stock', exact: true }).click();
+  await page.getByLabel('Stock minimum', { exact: true }).fill('14');
+  await page.getByLabel('Stock maximum', { exact: true }).fill('14');
+  await page.getByRole('button', { name: 'Apply Stock range' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.ag-row')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Reset All Filters', exact: true }).click();
+  await expect(page.locator('.ag-row')).toHaveCount(10);
+  const stock = page.getByRole('columnheader', { name: 'Stock', exact: true });
+  await stock.click();
+  await expect.poll(async () => page.locator('.ag-row [col-id="quantity"]').allTextContents()).toEqual(['0', '0', '0', '1', '2', '5', '10', '14', '14', '100']);
+  await stock.click(); await expect(stock).toHaveAttribute('aria-sort', 'descending');
+  await stock.click(); await expect(stock).toHaveAttribute('aria-sort', 'none');
+  expect(await page.getByRole('region', { name: 'Inventory summary' }).innerText()).toBe(cards);
+  await page.reload();
+  await expect(page.locator('.ag-row')).toHaveCount(10);
+  await page.getByRole('button', { name: 'View Portfolio Widget', exact: true }).click();
+  await details.getByRole('button', { name: 'Show movement history' }).click();
+  await expect(details.getByText('Portfolio receipt', { exact: true })).toBeVisible();
+  await expect(details.getByText('Portfolio issue', { exact: true })).toBeVisible();
+});

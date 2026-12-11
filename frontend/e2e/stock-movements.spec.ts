@@ -1,0 +1,77 @@
+import { expect, test } from '@playwright/test';
+
+test('receive, issue, reject excess, review history and preserve it through product editing', async ({ page, request }) => {
+  const baseline = await (await request.get('/api/inventory')).json();
+  const created = await request.post('/api/products', { data: { name: 'Movement item', sku: `MOVE-${Date.now()}`, category: 'Stock tests', unitPrice: '1.25', lowStockThreshold: 5 } });
+  const product = await created.json();
+  await page.goto('/');
+  await page.getByRole('button', { name: 'View Movement item', exact: true }).click();
+  const details = page.getByRole('region', { name: 'Product details' });
+  await details.getByRole('button', { name: 'Show movement history' }).click();
+  await expect(details.getByText('No movements recorded for this product.')).toBeVisible();
+  await details.getByRole('button', { name: 'Stock In', exact: true }).click();
+  await details.getByLabel('Quantity', { exact: true }).fill('20');
+  await details.getByLabel('Note (optional)').fill('Opening receipt');
+  await details.getByRole('button', { name: 'Post Stock In' }).click();
+  await expect(page.getByText('Stock movement saved.', { exact: true })).toBeVisible();
+  await expect(details.getByText('Opening receipt', { exact: true })).toBeVisible();
+  await expect(details.getByText('In Stock', { exact: true })).toBeVisible();
+  await details.getByRole('button', { name: 'Stock Out', exact: true }).click();
+  await details.getByLabel('Quantity', { exact: true }).fill('6');
+  await details.getByLabel('Note (optional)').fill('First issue');
+  await details.getByRole('button', { name: 'Post Stock Out' }).click();
+  await expect(details.getByText('First issue', { exact: true })).toBeVisible();
+  await expect(details.locator('dt').filter({ hasText: 'Stock quantity' }).locator('..').locator('dd')).toHaveText('14');
+  await details.getByRole('button', { name: 'Stock Out', exact: true }).click();
+  await details.getByLabel('Quantity', { exact: true }).fill('15');
+  await details.getByRole('button', { name: 'Post Stock Out' }).click();
+  await expect(details.getByLabel('Quantity')).toHaveAccessibleDescription(/14 units/);
+  await details.getByRole('button', { name: 'Cancel movement' }).click();
+  const rejected = await request.post(`/api/products/${product.id}/movements`, { data: { type: 'StockOut', quantity: 15 } });
+  expect(rejected.status()).toBe(409);
+  const history = await (await request.get(`/api/products/${product.id}/movements`)).json();
+  expect(history).toHaveLength(2);
+  expect(history.map((row: { type: string }) => row.type)).toEqual(['StockOut', 'StockIn']);
+  await details.getByRole('button', { name: 'Edit product', exact: true }).click();
+  await details.getByLabel(/^Name/).fill('Movement item renamed');
+  await details.getByLabel(/^Low-stock threshold/).fill('20');
+  await details.getByRole('button', { name: 'Save product' }).click();
+  await expect(details.getByText('Low Stock', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Low stock', exact: true }).locator('..').locator('.metric')).toHaveText(String(baseline.summary.lowStockProducts + 1));
+  expect(await (await request.get(`/api/products/${product.id}/movements`)).json()).toEqual(history);
+  await details.getByRole('button', { name: 'Stock Out', exact: true }).click();
+  await details.getByLabel('Quantity', { exact: true }).fill('14');
+  await details.getByRole('button', { name: 'Post Stock Out' }).click();
+  await expect(details.getByText('Out of Stock', { exact: true })).toBeVisible();
+  await expect(details.getByRole('row')).toHaveCount(4);
+  await page.reload();
+  await page.getByRole('button', { name: 'View Movement item renamed', exact: true }).click();
+  await details.getByRole('button', { name: 'Show movement history' }).click();
+  await expect(details.getByRole('row')).toHaveCount(4);
+  await expect(details.getByText('Opening receipt', { exact: true })).toBeVisible();
+});
+
+test('a committed POST with a lost response is never automatically repeated', async ({ page, request }) => {
+  const product = await (await request.post('/api/products', { data: { name: 'Uncertain item', sku: `UNCERTAIN-${Date.now()}`, category: 'Stock tests', unitPrice: '0', lowStockThreshold: 0 } })).json();
+  let posts = 0;
+  await page.route(`**/api/products/${product.id}/movements`, async route => {
+    if (route.request().method() !== 'POST') { await route.continue(); return; }
+    posts++;
+    const response = await route.fetch(); expect(response.status()).toBe(201);
+    await route.abort('failed');
+  });
+  await page.goto('/'); await page.getByRole('button', { name: 'View Uncertain item', exact: true }).click();
+  const details = page.getByRole('region', { name: 'Product details' });
+  await details.getByRole('button', { name: 'Stock In', exact: true }).click();
+  await details.getByLabel('Quantity').fill('3');
+  await details.getByLabel('Note (optional)').fill('Committed once');
+  await details.getByRole('button', { name: 'Post Stock In' }).click();
+  await expect(details.getByRole('alert')).toContainText('could not confirm');
+  await expect(details.getByRole('button', { name: 'Post Stock In' })).toBeDisabled();
+  await details.getByRole('button', { name: 'Close movement form' }).click();
+  await page.getByRole('button', { name: 'Reload inventory', exact: true }).click();
+  await details.getByRole('button', { name: 'Show movement history' }).click();
+  await expect(details.getByText('Committed once', { exact: true })).toBeVisible();
+  expect(posts).toBe(1);
+  expect(await (await request.get(`/api/products/${product.id}/movements`)).json()).toHaveLength(1);
+});

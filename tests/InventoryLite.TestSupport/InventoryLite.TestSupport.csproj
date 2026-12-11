@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsTestProject>false</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <ProjectReference Include="../../src/InventoryLite.Infrastructure/InventoryLite.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
