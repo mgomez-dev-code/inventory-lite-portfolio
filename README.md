@@ -1,5 +1,15 @@
 # Inventory Lite
 
+[![CI](https://github.com/mgomez-dev-code/inventory-lite-portfolio/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mgomez-dev-code/inventory-lite-portfolio/actions/workflows/ci.yml)
+![.NET](https://img.shields.io/badge/.NET-10-512BD4)
+![React](https://img.shields.io/badge/React-19-61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6)
+![Vite](https://img.shields.io/badge/Vite-8-646CFF)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1)
+![Playwright](https://img.shields.io/badge/Testing-Playwright-2EAD33)
+[![Deploy](https://img.shields.io/badge/Deploy-Azure-0078D4)](https://brave-forest-0309a7810.3.azurestaticapps.net)
+[![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
+
 A full-stack inventory application for a small shop or stockroom. Create products, record stock receipts and issues, inspect movement history, and explore inventory through a dashboard and an interactive table.
 
 **Live demo: [https://brave-forest-0309a7810.3.azurestaticapps.net](https://brave-forest-0309a7810.3.azurestaticapps.net)**
