@@ -126,6 +126,7 @@ app.Use(async (context, next) =>
     }
     await next(context);
 });
+app.MapGet("/ping", () => Results.Ok()).AllowAnonymous();
 app.MapControllers();
 app.Run();
 
