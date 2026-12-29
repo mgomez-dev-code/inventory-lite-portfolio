@@ -27,9 +27,11 @@ The project demonstrates practical Clean Architecture, transactional PostgreSQL 
 
 ## Live deployment
 
-The React application is hosted on **Azure Static Web Apps Free**. It calls an **ASP.NET Core API on Azure App Service Linux F1**, which persists data in **PostgreSQL 18 on Neon Free**. The frontend calls the API directly over HTTPS; application CORS configuration restricts permitted browser origins. Database credentials remain on the API side.
+The React application is hosted on **Azure Static Web Apps Free**. It calls an **ASP.NET Core API on Azure App Service Linux F1**, which now persists data in **Aiven PostgreSQL 18.7 Free** following the completed migration from Neon. The frontend calls the API directly over HTTPS; application CORS configuration restricts permitted browser origins. Database credentials remain on the API side, with least-privilege database access and separate demo and reference databases.
 
-The live application is an anonymous, shared demonstration. Changes are visible to other visitors and are discarded by a daily reset. Do not enter personal or confidential information. Free-tier cold starts, shared request limits, data-capacity limits, and reset interruptions can affect availability; reset timing is best effort. The demo is a single-shop workflow without authentication, multi-tenancy, or production availability guarantees.
+The live application is an anonymous, shared demonstration. Changes are visible to other visitors and are discarded by a daily transactional reset managed externally. An external keep-alive runs every 30 minutes. Do not enter personal or confidential information. Free-tier cold starts, shared request limits, data-capacity limits, and reset interruptions can affect availability; reset timing is best effort. The demo is a single-shop workflow without authentication, multi-tenancy, or production availability guarantees.
+
+Initial inventory response times of approximately **2–3 seconds** have been observed; performance is not guaranteed. **Zero infrastructure charges were observed on December 29, 2026**.
 
 Deployment and demo maintenance are managed separately. This public repository provides an independent local setup and continuous integration; it does not deploy, reset, or administer the live environment.
 
